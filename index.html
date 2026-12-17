@@ -1,0 +1,1512 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>경성 (Gyeongseong)</title>
+<style>
+  * {
+    box-sizing: border-box;
+    user-select: none;
+    -webkit-user-select: none;
+    margin: 0;
+    padding: 0;
+  }
+  body, html {
+    width: 100%;
+    height: 100%;
+    min-height: 100dvh;
+    overflow: hidden;
+    overscroll-behavior: none;
+    background-color: #14110e;
+    font-family: 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans KR', sans-serif;
+    color: #f4ece1;
+  }
+  #game-container {
+    position: fixed;
+    inset: 0;
+    width: 100vw;
+    height: 100dvh;
+    overflow: hidden;
+  }
+  #game-canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    touch-action: none;
+  }
+
+  /* Intro & Cutscene Overlay */
+  #cutscene-layer {
+    position: absolute;
+    inset: 0;
+    background: #140f0a;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    align-items: center;
+    padding: 20px 18px 28px;
+    z-index: 30;
+  }
+  #intro-svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 1;
+    pointer-events: none;
+  }
+  .cutscene-ui {
+    position: relative;
+    z-index: 5;
+    width: 100%;
+    max-width: 580px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    height: 100%;
+    justify-content: space-between;
+    pointer-events: none;
+  }
+  .game-title-box {
+    text-align: center;
+    margin-top: 28px;
+    background: rgba(15, 11, 8, 0.85);
+    padding: 10px 26px;
+    border: 1px solid #9e7b4f;
+    border-radius: 6px;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.85);
+  }
+  .game-title-box h1 {
+    font-size: 2rem;
+    letter-spacing: 0.45rem;
+    color: #f0d399;
+    text-shadow: 0 2px 6px rgba(0,0,0,0.95);
+  }
+  .game-title-box p {
+    font-size: 0.82rem;
+    color: #c7b195;
+    margin-top: 3px;
+    letter-spacing: 0.08rem;
+  }
+
+  .dialogue-box {
+    width: 100%;
+    background: rgba(18, 14, 10, 0.95);
+    border: 2px solid #b08956;
+    border-radius: 12px;
+    padding: 16px 18px;
+    box-shadow: 0 8px 30px rgba(0,0,0,0.95);
+    margin-bottom: 14px;
+    pointer-events: auto;
+    position: relative;
+    z-index: 10;
+  }
+  .speaker-name {
+    font-size: 0.95rem;
+    font-weight: bold;
+    color: #f0c273;
+    margin-bottom: 8px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .speaker-badge {
+    background: #8c261f;
+    color: #fff;
+    font-size: 0.74rem;
+    padding: 3px 8px;
+    border-radius: 4px;
+  }
+  .dialogue-text {
+    font-size: 0.98rem;
+    line-height: 1.55;
+    color: #f5ede0;
+    min-height: 3.1em;
+  }
+  .btn-primary {
+    margin-top: 14px;
+    width: 100%;
+    padding: 15px;
+    font-size: 1.08rem;
+    font-weight: bold;
+    background: linear-gradient(180deg, #ab3027 0%, #751b14 100%);
+    color: #fff9ed;
+    border: 2px solid #e0a85c;
+    border-radius: 8px;
+    cursor: pointer;
+    letter-spacing: 0.08rem;
+    box-shadow: 0 4px 14px rgba(0,0,0,0.75);
+    pointer-events: auto;
+    touch-action: manipulation;
+    position: relative;
+    z-index: 20;
+    -webkit-tap-highlight-color: rgba(255, 215, 130, 0.35);
+  }
+  .btn-primary:active {
+    transform: scale(0.97);
+    background: #5c140e;
+  }
+
+  /* HUD */
+  #hud {
+    position: absolute;
+    top: 38px;
+    left: 0;
+    right: 0;
+    padding: 10px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    z-index: 10;
+    pointer-events: none;
+  }
+  .hud-top-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .mission-panel {
+    background: rgba(18, 14, 11, 0.88);
+    border: 1px solid #8c6d46;
+    border-radius: 8px;
+    padding: 8px 12px;
+    max-width: 68%;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.6);
+  }
+  .mission-title {
+    font-size: 0.76rem;
+    color: #e0b265;
+    font-weight: bold;
+    margin-bottom: 2px;
+  }
+  .mission-desc {
+    font-size: 0.84rem;
+    color: #f5ede0;
+    line-height: 1.35;
+  }
+  .location-badge {
+    background: rgba(25, 20, 16, 0.9);
+    border: 1px solid #755b3b;
+    border-radius: 8px;
+    padding: 7px 11px;
+    font-size: 0.78rem;
+    font-weight: bold;
+    color: #e6c896;
+    text-align: right;
+    white-space: nowrap;
+  }
+  .inventory-bar {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .inv-slot {
+    background: rgba(20, 16, 13, 0.88);
+    border: 1px solid #594733;
+    border-radius: 6px;
+    padding: 5px 9px;
+    font-size: 0.76rem;
+    color: #8c7b68;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .inv-slot.collected {
+    border-color: #d4a762;
+    color: #fff6e5;
+    background: rgba(66, 47, 25, 0.92);
+    box-shadow: 0 0 8px rgba(212, 167, 98, 0.45);
+  }
+  .inv-slot.bomb-ready {
+    border-color: #ff6b5b;
+    color: #ffece8;
+    background: rgba(122, 28, 22, 0.94);
+    font-weight: bold;
+  }
+
+  /* Toast Banner */
+  #toast {
+    position: absolute;
+    top: 152px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: rgba(18, 14, 11, 0.95);
+    border: 1px solid #e0b265;
+    color: #ffe8bd;
+    padding: 9px 18px;
+    border-radius: 20px;
+    font-size: 0.86rem;
+    font-weight: bold;
+    z-index: 20;
+    opacity: 0;
+    transition: opacity 0.3s;
+    pointer-events: none;
+    white-space: nowrap;
+    box-shadow: 0 4px 15px rgba(0,0,0,0.85);
+  }
+
+  /* Virtual Joystick */
+  #joystick-zone {
+    position: fixed;
+    bottom: max(24px, env(safe-area-inset-bottom));
+    left: max(20px, env(safe-area-inset-left));
+    width: 144px;
+    height: 144px;
+    z-index: 25;
+    touch-action: none;
+    pointer-events: auto;
+  }
+  #joystick-base {
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    background: rgba(255, 245, 228, 0.16);
+    border: 2px solid rgba(214, 178, 122, 0.65);
+    position: relative;
+    box-shadow: inset 0 0 15px rgba(0,0,0,0.55);
+    pointer-events: none;
+  }
+  #joystick-knob {
+    width: 56px;
+    height: 56px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 35%, #e6c38a, #8a6432);
+    border: 2px solid #fff3db;
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    margin-top: -28px;
+    margin-left: -28px;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.7);
+    pointer-events: none;
+    will-change: transform;
+  }
+
+  /* Action Button (Bottom Right) */
+  #action-btn {
+    position: absolute;
+    bottom: 38px;
+    right: 26px;
+    width: 86px;
+    height: 86px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 35%, #c7362c, #6b150f);
+    border: 2px solid #f0c27b;
+    color: #fff8eb;
+    font-size: 0.94rem;
+    font-weight: bold;
+    display: none;
+    justify-content: center;
+    align-items: center;
+    text-align: center;
+    z-index: 15;
+    box-shadow: 0 6px 18px rgba(0,0,0,0.85);
+    cursor: pointer;
+    line-height: 1.2;
+    touch-action: manipulation;
+  }
+  #action-btn:active {
+    transform: scale(0.94);
+  }
+
+  /* Alert / Ending Modal */
+  #modal-overlay {
+    position: absolute;
+    inset: 0;
+    background: rgba(10, 7, 5, 0.88);
+    display: none;
+    justify-content: center;
+    align-items: center;
+    padding: 24px;
+    z-index: 40;
+  }
+  .modal-card {
+    background: #1c1611;
+    border: 2px solid #9e7b4f;
+    border-radius: 12px;
+    padding: 26px 22px;
+    max-width: 420px;
+    width: 100%;
+    text-align: center;
+    box-shadow: 0 10px 35px rgba(0,0,0,0.95);
+    pointer-events: auto;
+  }
+  .modal-card h2 {
+    font-size: 1.5rem;
+    margin-bottom: 12px;
+    color: #e6c896;
+  }
+  .modal-card.danger h2 {
+    color: #ff6b5b;
+  }
+  .modal-card p {
+    font-size: 0.96rem;
+    line-height: 1.6;
+    color: #e8dccb;
+    margin-bottom: 20px;
+  }
+
+  @keyframes lampFlicker {
+    0%, 100% { opacity: 0.85; transform: scale(1); }
+    50% { opacity: 1; transform: scale(1.06); }
+  }
+  .lamp-glow-anim {
+    transform-origin: 122px 410px;
+    animation: lampFlicker 2.2s infinite ease-in-out;
+  }
+</style>
+</head>
+<body>
+<div id="game-container">
+  <canvas id="game-canvas"></canvas>
+
+  <!-- HUD -->
+  <div id="hud" style="display:none;">
+    <div class="hud-top-row">
+      <div class="mission-panel">
+        <div class="mission-title" id="mission-title">임무 목표</div>
+        <div class="mission-desc" id="mission-desc">경성 거리의 골목에 숨겨진 폭탄 재료 4개를 찾아 독립단체 본부로 돌아가십시오.</div>
+      </div>
+      <div class="location-badge" id="location-badge">안전구역: 독립단체 본부</div>
+    </div>
+    <div class="inventory-bar" id="inventory-bar">
+      <div class="inv-slot">🍱 도시락통</div>
+      <div class="inv-slot">🧱 점토</div>
+      <div class="inv-slot">⏱️ 타이머</div>
+      <div class="inv-slot">🧨 화약</div>
+    </div>
+  </div>
+
+  <div id="toast"></div>
+
+  <!-- Joystick -->
+  <div id="joystick-zone" style="display:none;">
+    <div id="joystick-base">
+      <div id="joystick-knob"></div>
+    </div>
+  </div>
+
+  <!-- Action Button -->
+  <button type="button" id="action-btn" onclick="window.handleThrowClick()">투척!</button>
+
+  <!-- 1st Person Intro / HQ Cutscene -->
+  <div id="cutscene-layer">
+    <svg id="intro-svg" viewBox="0 0 400 720" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <linearGradient id="wallGrad" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#1c140d"/>
+          <stop offset="55%" stop-color="#3a281a"/>
+          <stop offset="100%" stop-color="#22170e"/>
+        </linearGradient>
+        <linearGradient id="tableGrad" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#573920"/>
+          <stop offset="40%" stop-color="#3b2513"/>
+          <stop offset="100%" stop-color="#1c1007"/>
+        </linearGradient>
+        <radialGradient id="lampGlow" cx="50%" cy="50%" r="50%">
+          <stop offset="0%" stop-color="#ffdf8e" stop-opacity="0.9"/>
+          <stop offset="45%" stop-color="#e89438" stop-opacity="0.32"/>
+          <stop offset="100%" stop-color="#e89438" stop-opacity="0"/>
+        </radialGradient>
+        <radialGradient id="speakerAura" cx="50%" cy="50%" r="50%">
+          <stop offset="0%" stop-color="#ffd27d" stop-opacity="0.65"/>
+          <stop offset="100%" stop-color="#ffd27d" stop-opacity="0"/>
+        </radialGradient>
+      </defs>
+
+      <!-- 벽면 배경 -->
+      <rect width="400" height="450" fill="url(#wallGrad)"/>
+
+      <!-- 한옥 나무 기둥 및 들보 -->
+      <rect x="0" y="0" width="24" height="450" fill="#170f09"/>
+      <rect x="376" y="0" width="24" height="450" fill="#170f09"/>
+      <rect x="0" y="95" width="400" height="12" fill="#170f09"/>
+
+      <!-- 좌우 창호지 미닫이문 -->
+      <g stroke="#1c120b" stroke-width="2">
+        <rect x="32" y="135" width="76" height="185" fill="#4a3c2d"/>
+        <line x1="70" y1="135" x2="70" y2="320"/>
+        <line x1="32" y1="195" x2="108" y2="195"/>
+        <line x1="32" y1="258" x2="108" y2="258"/>
+
+        <rect x="292" y="135" width="76" height="185" fill="#4a3c2d"/>
+        <line x1="330" y1="135" x2="330" y2="320"/>
+        <line x1="292" y1="195" x2="368" y2="195"/>
+        <line x1="292" y1="258" x2="368" y2="258"/>
+      </g>
+
+      <!-- 중앙 벽면 대형 태극기 -->
+      <g transform="translate(142, 130)">
+        <rect width="116" height="76" fill="#ece3d5" stroke="#5e4630" stroke-width="2.5"/>
+        <g transform="translate(58, 38) rotate(-22)">
+          <path d="M -20 0 A 20 20 0 0 1 20 0 Z" fill="#b82921"/>
+          <path d="M 20 0 A 20 20 0 0 1 -20 0 Z" fill="#1c3f73"/>
+          <circle cx="-10" cy="0" r="10" fill="#b82921"/>
+          <circle cx="10" cy="0" r="10" fill="#1c3f73"/>
+        </g>
+      </g>
+
+      <!-- 상석 지휘관 강조 후광 -->
+      <circle id="aura-head" cx="200" cy="315" r="78" fill="url(#speakerAura)" opacity="1"/>
+      <!-- 상석 옆 폭탄 기술자 강조 후광 -->
+      <circle id="aura-tech" cx="278" cy="322" r="74" fill="url(#speakerAura)" opacity="0"/>
+
+      <!-- 동료 1: 좌측 바깥쪽 -->
+      <g transform="translate(58, 375)">
+        <rect x="-32" y="-20" width="64" height="55" rx="4" fill="#24180f"/>
+        <path d="M -42 35 Q -40 -14 0 -14 Q 40 -14 42 35 Z" fill="#25221f" stroke="#120e0b" stroke-width="2"/>
+        <polygon points="-11,-13 0,14 11,-13" fill="#efe7d8"/>
+        <ellipse cx="0" cy="-38" rx="19" ry="24" fill="#c7986d" stroke="#5c4028" stroke-width="1.5"/>
+        <ellipse cx="0" cy="-51" rx="31" ry="6" fill="#16120f"/>
+        <path d="M -18 -51 A 18 18 0 0 1 18 -51 Z" fill="#16120f"/>
+        <rect x="-9" y="-39" width="4" height="3" fill="#17110c"/>
+        <rect x="5" y="-39" width="4" height="3" fill="#17110c"/>
+      </g>
+
+      <!-- 동료 2: 좌측 안쪽 -->
+      <g transform="translate(124, 362) scale(0.9)">
+        <rect x="-32" y="-20" width="64" height="55" rx="4" fill="#24180f"/>
+        <path d="M -42 35 Q -40 -14 0 -14 Q 40 -14 42 35 Z" fill="#2e2924" stroke="#120e0b" stroke-width="2"/>
+        <polygon points="-11,-13 0,14 11,-13" fill="#efe7d8"/>
+        <ellipse cx="0" cy="-38" rx="19" ry="24" fill="#c7986d" stroke="#5c4028" stroke-width="1.5"/>
+        <path d="M -19 -43 A 19 19 0 0 1 19 -43 Z" fill="#16120f"/>
+        <rect x="-9" y="-39" width="4" height="3" fill="#17110c"/>
+        <rect x="5" y="-39" width="4" height="3" fill="#17110c"/>
+      </g>
+
+      <!-- 동료 3: 우측 바깥쪽 -->
+      <g transform="translate(342, 375)">
+        <rect x="-32" y="-20" width="64" height="55" rx="4" fill="#24180f"/>
+        <path d="M -42 35 Q -40 -14 0 -14 Q 40 -14 42 35 Z" fill="#25221f" stroke="#120e0b" stroke-width="2"/>
+        <polygon points="-11,-13 0,14 11,-13" fill="#efe7d8"/>
+        <ellipse cx="0" cy="-38" rx="19" ry="24" fill="#c7986d" stroke="#5c4028" stroke-width="1.5"/>
+        <ellipse cx="0" cy="-51" rx="31" ry="6" fill="#16120f"/>
+        <path d="M -18 -51 A 18 18 0 0 1 18 -51 Z" fill="#16120f"/>
+        <rect x="-9" y="-39" width="4" height="3" fill="#17110c"/>
+        <rect x="5" y="-39" width="4" height="3" fill="#17110c"/>
+      </g>
+
+      <!-- 동료 4: 상석 옆 폭탄 조립 기술자 -->
+      <g transform="translate(276, 362) scale(0.92)">
+        <rect x="-32" y="-20" width="64" height="55" rx="4" fill="#24180f"/>
+        <path d="M -42 35 Q -40 -14 0 -14 Q 40 -14 42 35 Z" fill="#3d3228" stroke="#120e0b" stroke-width="2"/>
+        <polygon points="-11,-13 0,14 11,-13" fill="#efe7d8"/>
+        <ellipse cx="0" cy="-38" rx="19" ry="24" fill="#c7986d" stroke="#5c4028" stroke-width="1.5"/>
+        <path d="M -19 -43 A 19 19 0 0 1 19 -43 Z" fill="#16120f"/>
+        <rect x="-9" y="-39" width="4" height="3" fill="#17110c"/>
+        <rect x="5" y="-39" width="4" height="3" fill="#17110c"/>
+        <rect x="-34" y="-82" width="68" height="17" rx="3" fill="rgba(15,11,8,0.85)"/>
+        <text x="0" y="-70" text-anchor="middle" fill="#e6c896" font-size="11" font-weight="bold">폭탄 기술자</text>
+      </g>
+
+      <!-- 동료 5: 정면 상석 지휘관 -->
+      <g transform="translate(200, 355) scale(0.96)">
+        <rect x="-34" y="-20" width="68" height="55" rx="4" fill="#291b10"/>
+        <path d="M -45 35 Q -43 -15 0 -15 Q 43 -15 45 35 Z" fill="#2a3440" stroke="#120e0b" stroke-width="2"/>
+        <polygon points="-12,-14 0,15 12,-14" fill="#efe7d8"/>
+        <ellipse cx="0" cy="-39" rx="20" ry="25" fill="#c7986d" stroke="#5c4028" stroke-width="1.5"/>
+        <path d="M -20 -44 A 20 20 0 0 1 20 -44 Z" fill="#16120f"/>
+        <rect x="-13" y="-42" width="10" height="7" fill="none" stroke="#e6c280" stroke-width="1.6"/>
+        <rect x="3" y="-42" width="10" height="7" fill="none" stroke="#e6c280" stroke-width="1.6"/>
+        <line x1="-3" y1="-39" x2="3" y2="-39" stroke="#e6c280" stroke-width="1.6"/>
+        <rect x="-7" y="-26" width="14" height="2.5" fill="#241c16"/>
+        <rect x="-36" y="-84" width="72" height="18" rx="3" fill="rgba(15,11,8,0.88)"/>
+        <text x="0" y="-71" text-anchor="middle" fill="#ffd685" font-size="11.5" font-weight="bold">상석 지휘관</text>
+      </g>
+
+      <!-- 1인칭 시점의 긴 나무 책상 -->
+      <polygon points="62,386 338,386 430,720 -30,720" fill="url(#tableGrad)" stroke="#7a512f" stroke-width="3.5"/>
+
+      <!-- 책상 위 경성 작전 지도 -->
+      <polygon points="152,402 248,402 264,448 136,448" fill="#dfd0b4" stroke="#6e563a" stroke-width="1.5"/>
+      <circle cx="200" cy="424" r="8" fill="none" stroke="#b8251c" stroke-width="2.5"/>
+
+      <!-- 호롱불 / 등잔불 -->
+      <circle class="lamp-glow-anim" cx="122" cy="410" r="85" fill="url(#lampGlow)"/>
+      <rect x="113" y="418" width="18" height="10" rx="2" fill="#5c3f24"/>
+      <circle cx="122" cy="411" r="4.5" fill="#ffe896"/>
+
+      <!-- 조립된 도시락 폭탄 -->
+      <g id="assembled-bomb-svg" transform="translate(268, 420)" opacity="0">
+        <rect x="-18" y="-11" width="36" height="22" rx="2" fill="#9aa3ab" stroke="#d93829" stroke-width="2.5"/>
+        <circle cx="0" cy="0" r="4.5" fill="#ff4d3d"/>
+      </g>
+    </svg>
+
+    <div class="cutscene-ui">
+      <div class="game-title-box">
+        <h1>경 성</h1>
+        <p>1930년대 어둠 속의 불꽃</p>
+      </div>
+      <div class="dialogue-box">
+        <div class="speaker-name">
+          <span class="speaker-badge" id="speaker-badge">상석 지휘관 지령</span>
+          <span id="speaker-title">임시정부 파견 지휘관</span>
+        </div>
+        <div class="dialogue-text" id="dialogue-text">
+          “동지, 경성 거리 네 곳의 골목에 숨겨둔 폭탄 재료(도시락통, 점토, 타이머, 화약)를 모두 찾아 이곳 본부로 다시 돌아오시오. 일본군에게 절대 발각되어선 안 되오!”
+        </div>
+        <button type="button" class="btn-primary" id="cutscene-btn">거사 출발하기</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Caught / Victory Modal -->
+  <div id="modal-overlay">
+    <div class="modal-card" id="modal-card">
+      <h2 id="modal-title">발각되었습니다!</h2>
+      <p id="modal-body">일본군 순찰병에게 들켰습니다. 모든 진행 상황이 초기화되며 독립단체 본부에서 다시 시작합니다.</p>
+      <button type="button" class="btn-primary" id="modal-btn">본부에서 다시 시작</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function() {
+  const TILE = 48;
+  const COLS = 36;
+  const ROWS = 34;
+
+  // 타일 범례:
+  // 0: 경성 골목/도로(통행 가능), 1: 서촌 한옥/석조 건물, 2: 종로·본정 상가 건물,
+  // 3: 북악·총독부 외벽, 4: 독립단체 본부 마루, 5: 조선총독부 청사 내부, 6: 청계천 물길(통행 불가)
+  const RAW_MAP = [
+    "333333333333333333333333333333333333",
+    "355555555555555555555555555555555553",
+    "355555555555555555555555555555555553",
+    "355555555555555555555555555555555553",
+    "333333333333333300003333333333333333",
+    "111000111000111000000111000222000222",
+    "111010111010111000000111020222020222",
+    "000010000010000000000000020000020000",
+    "011110111110110000000022022222022220",
+    "010000100000110000000022000002000020",
+    "010111101110110000000022222202022020",
+    "000100001000000000000000000000022000",
+    "110101111011110000000022202222022022",
+    "110001000010000000000020002000000022",
+    "000111011010110000000020222022222000",
+    "011100011000110000000020200020002022",
+    "010001111011110000000000202020202022",
+    "010101000000000000000022202000200000",
+    "000101011101110000000020002022202220",
+    "110100010001000000000020222020002000",
+    "666666666666666000000666666666666666",
+    "000000000100010000000022202220202022",
+    "011110111101110000000020000000200000",
+    "010000100001000000000020222220222220",
+    "010111101101010000000020200020000020",
+    "000100001100010000000000202020222020",
+    "110101100001110000000022202020002000",
+    "110001101101000000000020002022202222",
+    "000111101100010000000020202000000000",
+    "111111100001110000000020202222222222",
+    "144444444441110000000000000000000000",
+    "144444444441110000000022222222222222",
+    "144444444441110000000022222222222222",
+    "111111111111111111111122222222222222"
+  ];
+
+  const mapGrid = RAW_MAP.map(row => row.split('').map(Number));
+
+  const HQ_ZONE = { minX: 1 * TILE, maxX: 11 * TILE, minY: 29 * TILE, maxY: 33 * TILE };
+  const HQ_TABLE_POS = { x: 6 * TILE, y: 31.3 * TILE };
+  const GOVERNOR_OFFICE = { x: 18 * TILE, y: 2.2 * TILE };
+
+  let gameState = 'COMMANDER_ORDER'; // COMMANDER_ORDER, PLAYING, ASSEMBLE_CUTSCENE, CAUGHT, EXPLODING, ENDING
+  let phase = 1;
+
+  const player = {
+    x: 8.5 * TILE,
+    y: 29.5 * TILE,
+    radius: 13,
+    speed: 175,
+    dirX: 0,
+    dirY: -1
+  };
+
+  // 네 재료 모두 길바닥 통행 가능 타일(RAW_MAP에서 '0') 위에 정확히 배치
+  const initialMaterials = [
+    { id: 'lunchbox', name: '도시락통', icon: '🍱', x: 5.5 * TILE, y: 7.5 * TILE,  area: '서촌 골목길',   collected: false },
+    { id: 'clay',     name: '점토',     icon: '🧱', x: 24.5 * TILE, y: 7.5 * TILE, area: '종로 골목길',   collected: false },
+    { id: 'timer',    name: '타이머',   icon: '⏱️', x: 5.5 * TILE, y: 21.5 * TILE, area: '청계천 남쪽길', collected: false },
+    { id: 'gunpowder',name: '화약',     icon: '🧨', x: 25.5 * TILE, y: 21.5 * TILE, area: '본정 골목길',   collected: false }
+  ];
+  let materials = [];
+
+  let soldiers = [];
+  const SOLDIER_COUNT = 9;
+  let explosion = null;
+
+  const cutsceneLayer = document.getElementById('cutscene-layer');
+  const speakerBadge = document.getElementById('speaker-badge');
+  const speakerTitle = document.getElementById('speaker-title');
+  const dialogueText = document.getElementById('dialogue-text');
+  const cutsceneBtn = document.getElementById('cutscene-btn');
+  const auraHead = document.getElementById('aura-head');
+  const auraTech = document.getElementById('aura-tech');
+  const assembledBombSvg = document.getElementById('assembled-bomb-svg');
+
+  const hud = document.getElementById('hud');
+  const missionTitle = document.getElementById('mission-title');
+  const missionDesc = document.getElementById('mission-desc');
+  const locationBadge = document.getElementById('location-badge');
+  const inventoryBar = document.getElementById('inventory-bar');
+  const joystickZone = document.getElementById('joystick-zone');
+  const actionBtn = document.getElementById('action-btn');
+  const toastEl = document.getElementById('toast');
+
+  const modalOverlay = document.getElementById('modal-overlay');
+  const modalCard = document.getElementById('modal-card');
+  const modalTitle = document.getElementById('modal-title');
+  const modalBody = document.getElementById('modal-body');
+  const modalBtn = document.getElementById('modal-btn');
+
+  let toastTimeout = null;
+  function showToast(msg) {
+    toastEl.textContent = msg;
+    toastEl.style.opacity = '1';
+    clearTimeout(toastTimeout);
+    toastTimeout = setTimeout(() => {
+      toastEl.style.opacity = '0';
+    }, 2600);
+  }
+
+  function showCommanderOrder() {
+    gameState = 'COMMANDER_ORDER';
+    auraHead.setAttribute('opacity', '1');
+    auraTech.setAttribute('opacity', '0');
+    assembledBombSvg.setAttribute('opacity', '0');
+    speakerBadge.textContent = '상석 지휘관 지령';
+    speakerTitle.textContent = '임시정부 파견 지휘관';
+    dialogueText.textContent = '“동지, 경성 거리 네 곳의 골목에 숨겨둔 폭탄 재료(도시락통, 점토, 타이머, 화약)를 모두 찾아 이곳 본부로 다시 돌아오시오. 일본군에게 절대 발각되어선 안 되오!”';
+    cutsceneBtn.textContent = '거사 출발하기';
+  }
+
+  function handleCutsceneAction(e) {
+    if (e) {
+      e.preventDefault();
+      e.stopPropagation();
+    }
+    if (gameState === 'COMMANDER_ORDER') {
+      startGameWorld();
+    } else if (gameState === 'ASSEMBLE_CUTSCENE') {
+      cutsceneLayer.style.display = 'none';
+      hud.style.display = 'flex';
+      joystickZone.style.display = 'block';
+      gameState = 'PLAYING';
+      phase = 3;
+      player.x = 6.5 * TILE;
+      player.y = 30.3 * TILE;
+      spawnRandomSoldiers();
+      updateHUD();
+      showToast('폭탄을 받았습니다! 북쪽 조선총독부 집무실로 향하십시오!');
+    }
+  }
+
+  cutsceneBtn.addEventListener('pointerup', handleCutsceneAction);
+  cutsceneBtn.addEventListener('click', handleCutsceneAction);
+
+  function startGameWorld() {
+    cutsceneLayer.style.display = 'none';
+    hud.style.display = 'flex';
+    joystickZone.style.display = 'block';
+    actionBtn.style.display = 'none';
+    gameState = 'PLAYING';
+    phase = 1;
+
+    resizeGameCanvas();
+    player.x = 8.5 * TILE;
+    player.y = 29.5 * TILE;
+    player.dirX = 0;
+    player.dirY = -1;
+
+    materials = initialMaterials.map(m => ({ ...m, collected: false }));
+    spawnRandomSoldiers();
+    updateHUD();
+    showToast('지령 수행 시작! 일본군을 피해 재료 4개를 모으십시오!');
+  }
+
+  function triggerAssembleCutscene() {
+    gameState = 'ASSEMBLE_CUTSCENE';
+    joyVec.x = 0;
+    joyVec.y = 0;
+    joystickKnob.style.transform = 'translate(0px, 0px)';
+    hud.style.display = 'none';
+    joystickZone.style.display = 'none';
+    actionBtn.style.display = 'none';
+    cutsceneLayer.style.display = 'flex';
+
+    auraHead.setAttribute('opacity', '0');
+    auraTech.setAttribute('opacity', '1');
+    assembledBombSvg.setAttribute('opacity', '1');
+
+    speakerBadge.textContent = '상석 옆 동지';
+    speakerTitle.textContent = '폭탄 제조 기술자';
+    dialogueText.textContent = '“무사히 재료를 모두 구해오셨군요! 자, 여기 완성된 도시락 폭탄입니다. 북쪽 끝 조선총독부의 총독 집무실을 찾아 이 폭탄을 던지십시오!”';
+    cutsceneBtn.textContent = '폭탄을 받고 총독부로 향하기';
+  }
+
+  function handleModalResetAction(e) {
+    if (e) {
+      e.preventDefault();
+      e.stopPropagation();
+    }
+    modalOverlay.style.display = 'none';
+    if (gameState === 'CAUGHT') {
+      hud.style.display = 'flex';
+      joystickZone.style.display = 'block';
+      actionBtn.style.display = 'none';
+      gameState = 'PLAYING';
+      player.x = 8.5 * TILE;
+      player.y = 29.5 * TILE;
+      player.dirX = 0;
+      player.dirY = -1;
+      spawnRandomSoldiers();
+      updateHUD();
+      showToast('획득한 아이템을 유지한 채 본부에서 다시 시작합니다!');
+      return;
+    }
+    hud.style.display = 'none';
+    joystickZone.style.display = 'none';
+    actionBtn.style.display = 'none';
+    cutsceneLayer.style.display = 'flex';
+    showCommanderOrder();
+  }
+
+  modalBtn.addEventListener('pointerup', handleModalResetAction);
+  modalBtn.addEventListener('click', handleModalResetAction);
+
+  window.handleThrowClick = function() {
+    if (gameState !== 'PLAYING' || phase !== 3) return;
+    const distToOffice = Math.hypot(player.x - GOVERNOR_OFFICE.x, player.y - GOVERNOR_OFFICE.y);
+    if (distToOffice < 2.8 * TILE) {
+      throwBombSuccess();
+    }
+  };
+
+  function isWalkableTile(tx, ty, allowHQ = true) {
+    if (tx < 0 || ty < 0 || tx >= COLS || ty >= ROWS) return false;
+    const t = mapGrid[ty][tx];
+    if (t === 1 || t === 2 || t === 3 || t === 6) return false;
+    if (!allowHQ && t === 4) return false;
+    return true;
+  }
+
+  function isInHQ(x, y) {
+    const tx = Math.floor(x / TILE);
+    const ty = Math.floor(y / TILE);
+    if (tx >= 0 && ty >= 0 && tx < COLS && ty < ROWS && mapGrid[ty][tx] === 4) return true;
+    return (x >= HQ_ZONE.minX && x <= HQ_ZONE.maxX && y >= HQ_ZONE.minY && y <= HQ_ZONE.maxY);
+  }
+
+  function spawnRandomSoldiers() {
+    soldiers = [];
+    const validTiles = [];
+
+    for (let y = 1; y < ROWS - 1; y++) {
+      for (let x = 1; x < COLS - 1; x++) {
+        if (mapGrid[y][x] === 0 || mapGrid[y][x] === 5) {
+          const wx = (x + 0.5) * TILE;
+          const wy = (y + 0.5) * TILE;
+          const distToHQ = Math.hypot(wx - 8.5 * TILE, wy - 29 * TILE);
+          if (!isInHQ(wx, wy) && distToHQ > 4.5 * TILE) {
+            validTiles.push({ x: wx, y: wy, tx: x, ty: y });
+          }
+        }
+      }
+    }
+
+    for (let i = validTiles.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [validTiles[i], validTiles[j]] = [validTiles[j], validTiles[i]];
+    }
+
+    const dirs = [
+      { dx: 1, dy: 0 },
+      { dx: -1, dy: 0 },
+      { dx: 0, dy: 1 },
+      { dx: 0, dy: -1 }
+    ];
+
+    for (let i = 0; i < Math.min(SOLDIER_COUNT, validTiles.length); i++) {
+      const spot = validTiles[i];
+      const possibleDirs = dirs.filter(d => isWalkableTile(spot.tx + d.dx, spot.ty + d.dy, false));
+      const chosen = possibleDirs.length > 0
+        ? possibleDirs[Math.floor(Math.random() * possibleDirs.length)]
+        : { dx: 1, dy: 0 };
+
+      soldiers.push({
+        x: spot.x,
+        y: spot.y,
+        dx: chosen.dx,
+        dy: chosen.dy,
+        speed: 72 + Math.random() * 24,
+        viewDist: 145,
+        viewAngle: Math.PI / 3.4,
+        turnCooldown: 1.5 + Math.random() * 2.5
+      });
+    }
+  }
+
+  function hasLineOfSight(x1, y1, x2, y2) {
+    const dist = Math.hypot(x2 - x1, y2 - y1);
+    const steps = Math.ceil(dist / 12);
+    for (let i = 1; i < steps; i++) {
+      const t = i / steps;
+      const cx = x1 + (x2 - x1) * t;
+      const cy = y1 + (y2 - y1) * t;
+      const tx = Math.floor(cx / TILE);
+      const ty = Math.floor(cy / TILE);
+      if (tx >= 0 && ty >= 0 && tx < COLS && ty < ROWS) {
+        const tile = mapGrid[ty][tx];
+        if (tile === 1 || tile === 2 || tile === 3 || tile === 6) return false;
+      }
+    }
+    return true;
+  }
+
+  function updateSoldiers(dt) {
+    const dirs = [
+      { dx: 1, dy: 0 },
+      { dx: -1, dy: 0 },
+      { dx: 0, dy: 1 },
+      { dx: 0, dy: -1 }
+    ];
+
+    for (const s of soldiers) {
+      s.turnCooldown -= dt;
+      const nextX = s.x + s.dx * s.speed * dt;
+      const nextY = s.y + s.dy * s.speed * dt;
+
+      const checkX = nextX + s.dx * 14;
+      const checkY = nextY + s.dy * 14;
+      const ntx = Math.floor(checkX / TILE);
+      const nty = Math.floor(checkY / TILE);
+
+      const blocked = !isWalkableTile(ntx, nty, false) || isInHQ(checkX, checkY);
+
+      if (blocked || s.turnCooldown <= 0) {
+        const curTx = Math.floor(s.x / TILE);
+        const curTy = Math.floor(s.y / TILE);
+        const options = dirs.filter(d => {
+          if (blocked && d.dx === s.dx && d.dy === s.dy) return false;
+          const adjX = (curTx + d.dx + 0.5) * TILE;
+          const adjY = (curTy + d.dy + 0.5) * TILE;
+          return isWalkableTile(curTx + d.dx, curTy + d.dy, false) && !isInHQ(adjX, adjY);
+        });
+
+        if (options.length > 0) {
+          const nonReverse = options.filter(d => !(d.dx === -s.dx && d.dy === -s.dy));
+          const pool = nonReverse.length > 0 ? nonReverse : options;
+          const pick = pool[Math.floor(Math.random() * pool.length)];
+          s.dx = pick.dx;
+          s.dy = pick.dy;
+        } else {
+          s.dx = -s.dx;
+          s.dy = -s.dy;
+        }
+        s.turnCooldown = 2.0 + Math.random() * 3.0;
+      } else {
+        s.x = nextX;
+        s.y = nextY;
+      }
+
+      if (!isInHQ(player.x, player.y)) {
+        const dist = Math.hypot(player.x - s.x, player.y - s.y);
+        if (dist < 24) {
+          onPlayerCaught();
+          return;
+        }
+        if (dist < s.viewDist) {
+          const angleToPlayer = Math.atan2(player.y - s.y, player.x - s.x);
+          const facingAngle = Math.atan2(s.dy, s.dx);
+          let diff = angleToPlayer - facingAngle;
+          while (diff > Math.PI) diff -= Math.PI * 2;
+          while (diff < -Math.PI) diff += Math.PI * 2;
+
+          if (Math.abs(diff) < s.viewAngle * 0.5) {
+            if (hasLineOfSight(s.x, s.y, player.x, player.y)) {
+              onPlayerCaught();
+              return;
+            }
+          }
+        }
+      }
+    }
+  }
+
+  function onPlayerCaught() {
+    gameState = 'CAUGHT';
+    joyVec.x = 0;
+    joyVec.y = 0;
+    joystickKnob.style.transform = 'translate(0px, 0px)';
+    actionBtn.style.display = 'none';
+    modalCard.className = 'modal-card danger';
+    modalTitle.textContent = '일본군에게 발각되었습니다!';
+    modalBody.textContent = '순찰 중인 일본군에게 위치가 들켰습니다. 획득한 아이템은 그대로 유지되며 독립단체 본부에서 다시 시작합니다.';
+    modalBtn.textContent = '본부에서 다시 시작';
+    modalOverlay.style.display = 'flex';
+  }
+
+  const joystickBase = document.getElementById('joystick-base');
+  const joystickKnob = document.getElementById('joystick-knob');
+  const joyVec = { x: 0, y: 0 };
+  let activePointerId = null;
+  let activeTouchId = null;
+  const maxRadius = 44;
+
+  function handleJoyMove(clientX, clientY) {
+    const rect = joystickZone.getBoundingClientRect();
+    const centerX = rect.left + rect.width / 2;
+    const centerY = rect.top + rect.height / 2;
+    let dx = clientX - centerX;
+    let dy = clientY - centerY;
+    const dist = Math.hypot(dx, dy);
+
+    if (dist > maxRadius) {
+      dx = (dx / dist) * maxRadius;
+      dy = (dy / dist) * maxRadius;
+    }
+
+    joystickKnob.style.transform = `translate3d(${dx}px, ${dy}px, 0)`;
+    joyVec.x = dx / maxRadius;
+    joyVec.y = dy / maxRadius;
+  }
+
+  function resetJoy() {
+    activePointerId = null;
+    activeTouchId = null;
+    joyVec.x = 0;
+    joyVec.y = 0;
+    joystickKnob.style.transform = 'translate3d(0px, 0px, 0)';
+  }
+
+  if (window.PointerEvent) {
+    joystickZone.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      if (activePointerId === null) {
+        activePointerId = e.pointerId;
+        try { joystickZone.setPointerCapture(e.pointerId); } catch (_) {}
+        handleJoyMove(e.clientX, e.clientY);
+      }
+    }, { passive: false });
+
+    joystickZone.addEventListener('pointermove', (e) => {
+      if (e.pointerId === activePointerId) {
+        e.preventDefault();
+        handleJoyMove(e.clientX, e.clientY);
+      }
+    }, { passive: false });
+
+    const endPointer = (e) => {
+      if (e.pointerId === activePointerId) {
+        resetJoy();
+      }
+    };
+    joystickZone.addEventListener('pointerup', endPointer);
+    joystickZone.addEventListener('pointercancel', endPointer);
+  }
+
+  joystickZone.addEventListener('touchstart', (e) => {
+    e.preventDefault();
+    if (activeTouchId === null && e.changedTouches.length > 0) {
+      const t = e.changedTouches[0];
+      activeTouchId = t.identifier;
+      handleJoyMove(t.clientX, t.clientY);
+    }
+  }, { passive: false });
+
+  window.addEventListener('touchmove', (e) => {
+    if (activeTouchId !== null) {
+      for (let i = 0; i < e.changedTouches.length; i++) {
+        const t = e.changedTouches[i];
+        if (t.identifier === activeTouchId) {
+          e.preventDefault();
+          handleJoyMove(t.clientX, t.clientY);
+          break;
+        }
+      }
+    }
+  }, { passive: false });
+
+  const endTouch = (e) => {
+    if (activeTouchId === null) return;
+    for (let i = 0; i < e.changedTouches.length; i++) {
+      if (e.changedTouches[i].identifier === activeTouchId) {
+        resetJoy();
+        break;
+      }
+    }
+  };
+  window.addEventListener('touchend', endTouch);
+  window.addEventListener('touchcancel', endTouch);
+
+  let mouseDown = false;
+  joystickZone.addEventListener('mousedown', (e) => {
+    if (activePointerId !== null || activeTouchId !== null) return;
+    mouseDown = true;
+    handleJoyMove(e.clientX, e.clientY);
+  });
+  window.addEventListener('mousemove', (e) => {
+    if (mouseDown) handleJoyMove(e.clientX, e.clientY);
+  });
+  window.addEventListener('mouseup', () => {
+    if (mouseDown) {
+      mouseDown = false;
+      resetJoy();
+    }
+  });
+
+  const keys = {};
+  window.addEventListener('keydown', e => { keys[e.key] = true; });
+  window.addEventListener('keyup', e => { keys[e.key] = false; });
+
+  function throwBombSuccess() {
+    gameState = 'EXPLODING';
+    actionBtn.style.display = 'none';
+    joystickZone.style.display = 'none';
+    explosion = {
+      x: GOVERNOR_OFFICE.x,
+      y: GOVERNOR_OFFICE.y,
+      radius: 10,
+      alpha: 1
+    };
+
+    setTimeout(() => {
+      gameState = 'ENDING';
+      modalCard.className = 'modal-card';
+      modalTitle.textContent = '거사 성공! 대한독립 만세!';
+      modalBody.textContent = '조선총독부 총독 집무실에 도시락 폭탄이 명중했습니다! 경성 하늘 아래 독립의 불꽃이 타오릅니다.';
+      modalBtn.textContent = '처음부터 다시 플레이';
+      modalOverlay.style.display = 'flex';
+    }, 1300);
+  }
+
+  function updateHUD() {
+    if (phase === 1) {
+      const count = materials.filter(m => m.collected).length;
+      missionTitle.textContent = `1단계: 폭탄 재료 수집 (${count}/4)`;
+      missionDesc.textContent = '서촌·종로·청계천·본정 길바닥에 떨어진 도시락통, 점토, 타이머, 화약을 주우십시오.';
+      inventoryBar.innerHTML = materials.map(m => `
+        <div class="inv-slot ${m.collected ? 'collected' : ''}">
+          ${m.icon} ${m.name} ${m.collected ? '✓' : ''}
+        </div>
+      `).join('');
+    } else if (phase === 2) {
+      missionTitle.textContent = '2단계: 독립단체 본부 귀환';
+      missionDesc.textContent = '재료를 모두 모았습니다! 남서쪽 독립단체 본부 책상으로 돌아가십시오.';
+      inventoryBar.innerHTML = materials.map(m => `
+        <div class="inv-slot collected">${m.icon} ${m.name} ✓</div>
+      `).join('');
+    } else if (phase === 3) {
+      missionTitle.textContent = '3단계: 조선총독부 폭파';
+      missionDesc.textContent = '북쪽 끝 조선총독부의 총독 집무실을 찾아 폭탄을 투척하십시오!';
+      inventoryBar.innerHTML = `
+        <div class="inv-slot bomb-ready">💣 조립된 도시락 폭탄 보유 중</div>
+      `;
+    }
+  }
+
+  function canMoveTo(nx, ny) {
+    const r = player.radius;
+    const corners = [
+      { x: nx - r, y: ny - r },
+      { x: nx + r, y: ny - r },
+      { x: nx - r, y: ny + r },
+      { x: nx + r, y: ny + r }
+    ];
+    for (const c of corners) {
+      const tx = Math.floor(c.x / TILE);
+      const ty = Math.floor(c.y / TILE);
+      if (!isWalkableTile(tx, ty, true)) return false;
+    }
+    return true;
+  }
+
+  function updatePlayer(dt) {
+    let vx = joyVec.x;
+    let vy = joyVec.y;
+
+    if (keys['ArrowLeft'] || keys['a']) vx -= 1;
+    if (keys['ArrowRight'] || keys['d']) vx += 1;
+    if (keys['ArrowUp'] || keys['w']) vy -= 1;
+    if (keys['ArrowDown'] || keys['s']) vy += 1;
+
+    const mag = Math.hypot(vx, vy);
+    if (mag > 0.05) {
+      const norm = mag > 1 ? 1 / mag : 1;
+      const mx = vx * norm * player.speed * dt;
+      const my = vy * norm * player.speed * dt;
+
+      if (canMoveTo(player.x + mx, player.y)) player.x += mx;
+      if (canMoveTo(player.x, player.y + my)) player.y += my;
+
+      player.dirX = vx / mag;
+      player.dirY = vy / mag;
+    }
+
+    const tx = Math.floor(player.x / TILE);
+    const ty = Math.floor(player.y / TILE);
+    const tileType = (mapGrid[ty] && mapGrid[ty][tx]) || 0;
+    if (tileType === 4) {
+      locationBadge.textContent = '안전구역: 독립단체 본부';
+      locationBadge.style.color = '#9be09b';
+    } else if (tileType === 5) {
+      locationBadge.textContent = '위험구역: 조선총독부 내부';
+      locationBadge.style.color = '#ff8a7a';
+    } else if (tx < 15) {
+      locationBadge.textContent = '경성 서촌·피맛골 골목';
+      locationBadge.style.color = '#e6c896';
+    } else if (tx > 20) {
+      locationBadge.textContent = '경성 종로·본정 상가 골목';
+      locationBadge.style.color = '#e6c896';
+    } else {
+      locationBadge.textContent = '경성 광화문 대로';
+      locationBadge.style.color = '#f0b86e';
+    }
+
+    if (phase === 1) {
+      for (const m of materials) {
+        if (!m.collected && Math.hypot(player.x - m.x, player.y - m.y) < 34) {
+          m.collected = true;
+          showToast(`${m.icon} [${m.name}] 획득! (${materials.filter(x => x.collected).length}/4)`);
+          if (materials.every(x => x.collected)) {
+            phase = 2;
+            showToast('재료 4개를 모두 찾았습니다! 독립단체 본부로 돌아가세요!');
+          }
+          updateHUD();
+        }
+      }
+    }
+
+    if (phase === 2 && isInHQ(player.x, player.y)) {
+      const distToTable = Math.hypot(player.x - HQ_TABLE_POS.x, player.y - HQ_TABLE_POS.y);
+      if (distToTable < 2.6 * TILE) {
+        triggerAssembleCutscene();
+      }
+    }
+
+    if (phase === 3) {
+      const distToOffice = Math.hypot(player.x - GOVERNOR_OFFICE.x, player.y - GOVERNOR_OFFICE.y);
+      if (distToOffice < 2.6 * TILE) {
+        actionBtn.style.display = 'flex';
+      } else {
+        actionBtn.style.display = 'none';
+      }
+    }
+  }
+
+  const canvas = document.getElementById('game-canvas');
+  const ctx = canvas.getContext('2d');
+
+  let viewW = 360;
+  let viewH = 640;
+  function resizeGameCanvas() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    viewW = Math.max(320, window.innerWidth || document.documentElement.clientWidth);
+    viewH = Math.max(480, window.innerHeight || document.documentElement.clientHeight);
+    canvas.width = Math.round(viewW * dpr);
+    canvas.height = Math.round(viewH * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  window.addEventListener('resize', resizeGameCanvas);
+  window.addEventListener('orientationchange', () => setTimeout(resizeGameCanvas, 150));
+  resizeGameCanvas();
+
+  function drawWorld(time) {
+    const w = viewW;
+    const h = viewH;
+    ctx.clearRect(0, 0, w, h);
+
+    const camX = Math.max(0, Math.min(COLS * TILE - w, player.x - w / 2));
+    const camY = Math.max(0, Math.min(ROWS * TILE - h, player.y - h / 2));
+
+    ctx.save();
+    ctx.translate(-camX, -camY);
+
+    const startCol = Math.max(0, Math.floor(camX / TILE));
+    const endCol = Math.min(COLS - 1, Math.ceil((camX + w) / TILE));
+    const startRow = Math.max(0, Math.floor(camY / TILE));
+    const endRow = Math.min(ROWS - 1, Math.ceil((camY + h) / TILE));
+
+    for (let r = startRow; r <= endRow; r++) {
+      for (let c = startCol; c <= endCol; c++) {
+        const t = mapGrid[r][c];
+        const x = c * TILE;
+        const y = r * TILE;
+
+        if (t === 0) {
+          const isMainRoad = (c >= 15 && c <= 20);
+          const isCheonggyeBridge = (r === 20 && c >= 15 && c <= 20);
+          ctx.fillStyle = isCheonggyeBridge ? '#524638' : (isMainRoad ? '#3b352f' : '#2b241d');
+          ctx.fillRect(x, y, TILE, TILE);
+          ctx.strokeStyle = 'rgba(255,255,255,0.035)';
+          ctx.strokeRect(x, y, TILE, TILE);
+
+          ctx.fillStyle = 'rgba(255, 240, 210, 0.04)';
+          ctx.fillRect(x + ((r * 13 + c * 7) % 28) + 4, y + ((r * 7 + c * 11) % 28) + 4, 6, 4);
+
+          if (c === 17 || c === 18) {
+            ctx.strokeStyle = '#696057';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(x + 14, y);
+            ctx.lineTo(x + 14, y + TILE);
+            ctx.moveTo(x + 34, y);
+            ctx.lineTo(x + 34, y + TILE);
+            ctx.stroke();
+          }
+
+          if (isCheonggyeBridge) {
+            ctx.strokeStyle = '#8a7356';
+            ctx.lineWidth = 2;
+            ctx.strokeRect(x + 1, y + 2, TILE - 2, TILE - 4);
+          }
+        } else if (t === 6) {
+          ctx.fillStyle = '#182b38';
+          ctx.fillRect(x, y, TILE, TILE);
+          ctx.strokeStyle = 'rgba(130, 195, 230, 0.18)';
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.moveTo(x + 4, y + 16 + Math.sin(time * 0.003 + c) * 3);
+          ctx.lineTo(x + TILE - 4, y + 16 + Math.sin(time * 0.003 + c + 1) * 3);
+          ctx.moveTo(x + 8, y + 34 + Math.cos(time * 0.003 + c) * 3);
+          ctx.lineTo(x + TILE - 6, y + 34 + Math.cos(time * 0.003 + c + 1) * 3);
+          ctx.stroke();
+        } else if (t === 1) {
+          ctx.fillStyle = '#1b1d21';
+          ctx.fillRect(x, y, TILE, TILE);
+          ctx.fillStyle = '#292d33';
+          ctx.fillRect(x + 3, y + 3, TILE - 6, TILE - 6);
+          ctx.strokeStyle = '#141619';
+          ctx.lineWidth = 2;
+          for (let gx = x + 8; gx < x + TILE; gx += 10) {
+            ctx.beginPath();
+            ctx.moveTo(gx, y + 3);
+            ctx.lineTo(gx, y + TILE - 3);
+            ctx.stroke();
+          }
+        } else if (t === 2) {
+          ctx.fillStyle = '#4a251d';
+          ctx.fillRect(x, y, TILE, TILE);
+          ctx.strokeStyle = '#2e1510';
+          ctx.lineWidth = 2;
+          ctx.strokeRect(x + 2, y + 2, TILE - 4, TILE - 4);
+          ctx.fillStyle = '#633328';
+          ctx.fillRect(x + 6, y + 6, TILE - 12, TILE - 12);
+        } else if (t === 3) {
+          ctx.fillStyle = '#585c61';
+          ctx.fillRect(x, y, TILE, TILE);
+          ctx.strokeStyle = '#36393d';
+          ctx.lineWidth = 2;
+          ctx.strokeRect(x + 1, y + 1, TILE - 2, TILE - 2);
+        } else if (t === 4) {
+          ctx.fillStyle = '#3b2818';
+          ctx.fillRect(x, y, TILE, TILE);
+          ctx.strokeStyle = '#291b10';
+          ctx.lineWidth = 1;
+          ctx.strokeRect(x, y, TILE, TILE);
+        } else if (t === 5) {
+          ctx.fillStyle = '#44413d';
+          ctx.fillRect(x, y, TILE, TILE);
+          ctx.strokeStyle = '#57534e';
+          ctx.lineWidth = 1;
+          ctx.strokeRect(x, y, TILE, TILE);
+        }
+      }
+    }
+
+    ctx.font = 'bold 12px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillStyle = 'rgba(235, 206, 156, 0.55)';
+    ctx.fillText('광화문 · 세종로 대로', 17.5 * TILE, 12 * TILE);
+    ctx.fillStyle = 'rgba(145, 205, 235, 0.65)';
+    ctx.fillText('청계천 (광통교)', 17.5 * TILE, 20.6 * TILE);
+
+    ctx.fillStyle = '#5e3c20';
+    ctx.fillRect(4 * TILE, 31 * TILE, 4 * TILE, 1.1 * TILE);
+    ctx.strokeStyle = '#d4a762';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(4 * TILE, 31 * TILE, 4 * TILE, 1.1 * TILE);
+
+    ctx.fillStyle = '#e6c896';
+    ctx.font = 'bold 13px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('독립단체 본부 (안전구역)', 6 * TILE, 30.6 * TILE);
+
+    ctx.fillStyle = '#732019';
+    ctx.fillRect(16 * TILE, 1.3 * TILE, 4 * TILE, 1.3 * TILE);
+    ctx.strokeStyle = '#f0c27b';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(16 * TILE, 1.3 * TILE, 4 * TILE, 1.3 * TILE);
+    ctx.fillStyle = '#ffe6bd';
+    ctx.font = 'bold 13px sans-serif';
+    ctx.fillText('조선총독부 총독 집무실', 18 * TILE, 2.1 * TILE);
+
+    const pulse = Math.sin(time * 0.006) * 3;
+    for (const m of materials) {
+      if (!m.collected) {
+        const grad = ctx.createRadialGradient(m.x, m.y + 4, 2, m.x, m.y + 4, 24 + pulse);
+        grad.addColorStop(0, 'rgba(255, 210, 105, 0.55)');
+        grad.addColorStop(1, 'rgba(255, 210, 105, 0)');
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.arc(m.x, m.y + 4, 24 + pulse, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.55)';
+        ctx.beginPath();
+        ctx.ellipse(m.x, m.y + 8, 13, 6, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.font = '22px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(m.icon, m.x, m.y);
+
+        ctx.fillStyle = 'rgba(18, 13, 9, 0.85)';
+        ctx.fillRect(m.x - 26, m.y + 13, 52, 15);
+        ctx.font = 'bold 11px sans-serif';
+        ctx.fillStyle = '#ffe9b8';
+        ctx.fillText(m.name, m.x, m.y + 21);
+      }
+    }
+
+    for (const s of soldiers) {
+      const angle = Math.atan2(s.dy, s.dx);
+
+      ctx.save();
+      ctx.beginPath();
+      ctx.moveTo(s.x, s.y);
+      ctx.arc(s.x, s.y, s.viewDist, angle - s.viewAngle * 0.5, angle + s.viewAngle * 0.5);
+      ctx.closePath();
+      const coneGrad = ctx.createRadialGradient(s.x, s.y, 10, s.x, s.y, s.viewDist);
+      coneGrad.addColorStop(0, 'rgba(220, 45, 35, 0.38)');
+      coneGrad.addColorStop(1, 'rgba(220, 45, 35, 0.04)');
+      ctx.fillStyle = coneGrad;
+      ctx.fill();
+      ctx.restore();
+
+      ctx.fillStyle = '#756638';
+      ctx.beginPath();
+      ctx.arc(s.x, s.y, 14, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#241e0e';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      ctx.fillStyle = '#4a3f1f';
+      ctx.beginPath();
+      ctx.arc(s.x + s.dx * 6, s.y + s.dy * 6, 8, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = '#c92a2a';
+      ctx.fillRect(s.x - 6, s.y - 2, 12, 3);
+    }
+
+    ctx.save();
+    ctx.translate(player.x, player.y);
+    ctx.fillStyle = 'rgba(0,0,0,0.45)';
+    ctx.beginPath();
+    ctx.ellipse(0, 10, 13, 7, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = '#1d3557';
+    ctx.beginPath();
+    ctx.arc(0, 0, player.radius, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#f1faee';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    ctx.fillStyle = '#2b241d';
+    ctx.beginPath();
+    ctx.arc(0, -2, 10, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#d4a762';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+    ctx.restore();
+
+    let targetPos = null;
+    if (phase === 1) {
+      let bestDist = Infinity;
+      for (const m of materials) {
+        if (!m.collected) {
+          const d = Math.hypot(m.x - player.x, m.y - player.y);
+          if (d < bestDist) {
+            bestDist = d;
+            targetPos = m;
+          }
+        }
+      }
+    } else if (phase === 2) {
+      targetPos = HQ_TABLE_POS;
+    } else if (phase === 3) {
+      targetPos = GOVERNOR_OFFICE;
+    }
+
+    if (targetPos) {
+      const ang = Math.atan2(targetPos.y - player.y, targetPos.x - player.x);
+      const indX = player.x + Math.cos(ang) * 28;
+      const indY = player.y + Math.sin(ang) * 28;
+      ctx.save();
+      ctx.translate(indX, indY);
+      ctx.rotate(ang);
+      ctx.fillStyle = phase === 3 ? '#ff6b5b' : '#ffd166';
+      ctx.beginPath();
+      ctx.moveTo(7, 0);
+      ctx.lineTo(-5, -5);
+      ctx.lineTo(-5, 5);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }
+
+    if (explosion) {
+      explosion.radius += 9;
+      explosion.alpha = Math.max(0, explosion.alpha - 0.015);
+      const expGrad = ctx.createRadialGradient(explosion.x, explosion.y, 5, explosion.x, explosion.y, explosion.radius);
+      expGrad.addColorStop(0, `rgba(255, 250, 200, ${explosion.alpha})`);
+      expGrad.addColorStop(0.5, `rgba(255, 110, 30, ${explosion.alpha * 0.85})`);
+      expGrad.addColorStop(1, 'rgba(180, 20, 10, 0)');
+      ctx.fillStyle = expGrad;
+      ctx.beginPath();
+      ctx.arc(explosion.x, explosion.y, explosion.radius, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    ctx.restore();
+
+    const vig = ctx.createRadialGradient(w / 2, h / 2, w * 0.25, w / 2, h / 2, w * 0.72);
+    vig.addColorStop(0, 'rgba(0,0,0,0)');
+    vig.addColorStop(1, 'rgba(8, 6, 4, 0.55)');
+    ctx.fillStyle = vig;
+    ctx.fillRect(0, 0, w, h);
+  }
+
+  let lastTime = performance.now();
+  function gameLoop(now) {
+    const dt = Math.min(0.05, (now - lastTime) / 1000);
+    lastTime = now;
+
+    if (gameState === 'PLAYING') {
+      updatePlayer(dt);
+      updateSoldiers(dt);
+    }
+
+    if (gameState !== 'INTRO' && gameState !== 'COMMANDER_ORDER' && gameState !== 'ASSEMBLE_CUTSCENE') {
+      drawWorld(now);
+    }
+
+    requestAnimationFrame(gameLoop);
+  }
+  showCommanderOrder();
+  requestAnimationFrame(gameLoop);
+})();
+</script>
+</body>
+</html>
